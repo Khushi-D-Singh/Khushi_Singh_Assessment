@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Scientific Expression Evaluator</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Sora:wght@300;400;600&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #181c27;
+      --surface2: #1f2435;
+      --border: #2a3045;
+      --accent: #4f9eff;
+      --accent2: #a78bfa;
+      --green: #34d399;
+      --red: #f87171;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --display-bg: #0a0d14;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Sora', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .wrapper {
+      width: 100%;
+      max-width: 520px;
+    }
+
+    h1 {
+      font-size: 1.1rem;
+      font-weight: 300;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 24px;
+      text-align: center;
+    }
+
+    h1 span {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .calculator {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.5);
+    }
+
+    /* Display */
+    .display {
+      background: var(--display-bg);
+      padding: 20px 24px 18px;
+      border-bottom: 1px solid var(--border);
+      min-height: 110px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+
+    .display .history {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--muted);
+      min-height: 18px;
+      margin-bottom: 6px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .display .expression {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.5rem;
+      font-weight: 500;
+      color: var(--text);
+      min-height: 36px;
+      word-break: break-all;
+      line-height: 1.3;
+      transition: color 0.15s;
+    }
+
+    .display .expression.error {
+      color: var(--red);
+      font-size: 0.95rem;
+    }
+
+    .display .expression.result {
+      color: var(--green);
+    }
+
+    /* Tabs for quick constants */
+    .quick-bar {
+      display: flex;
+      gap: 6px;
+      padding: 10px 14px;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .quick-btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--accent2);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .quick-btn:hover {
+      background: rgba(167,139,250,0.12);
+      border-color: var(--accent2);
+    }
+
+    /* Button grid */
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background: var(--border);
+    }
+
+    button.btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1rem;
+      font-weight: 500;
+      padding: 18px 10px;
+      border: none;
+      cursor: pointer;
+      background: var(--surface);
+      color: var(--text);
+      transition: background 0.1s, color 0.1s;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    button.btn:active {
+      background: var(--surface2);
+    }
+
+    button.btn:hover {
+      background: var(--surface2);
+    }
+
+    button.btn.fn {
+      color: var(--accent2);
+      font-size: 0.85rem;
+    }
+
+    button.btn.op {
+      color: var(--accent);
+    }
+
+    button.btn.eq {
+      background: var(--accent);
+      color: #fff;
+      font-size: 1.3rem;
+    }
+
+    button.btn.eq:hover {
+      background: #3b8de8;
+    }
+
+    button.btn.eq:active {
+      background: #2b7dd8;
+    }
+
+    button.btn.clr {
+      color: var(--red);
+    }
+
+    button.btn.zero {
+      grid-column: span 2;
+    }
+
+    /* Input field row */
+    .input-row {
+      display: flex;
+      gap: 8px;
+      padding: 12px 14px;
+      background: var(--surface2);
+      border-top: 1px solid var(--border);
+    }
+
+    .input-row input {
+      flex: 1;
+      background: var(--display-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.95rem;
+      padding: 9px 14px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .input-row input:focus {
+      border-color: var(--accent);
+    }
+
+    .input-row input::placeholder {
+      color: var(--muted);
+    }
+
+    .input-row button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 18px;
+      font-family: 'Sora', sans-serif;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .input-row button:hover { background: #3b8de8; }
+  </style>
+</head>
+<body>
+
+<div class="wrapper">
+  <h1>Scientific <span>Evaluator</span></h1>
+
+  <div class="calculator">
+
+    <div class="display">
+      <div class="history" id="history"></div>
+      <div class="expression" id="expr">0</div>
+    </div>
+
+    <div class="quick-bar">
+      <button class="quick-btn" onclick="appendText('pi')">π</button>
+      <button class="quick-btn" onclick="appendText('e')">e</button>
+      <button class="quick-btn" onclick="appendText('sin(')">sin</button>
+      <button class="quick-btn" onclick="appendText('cos(')">cos</button>
+      <button class="quick-btn" onclick="appendText('tan(')">tan</button>
+      <button class="quick-btn" onclick="appendText('log(')">log</button>
+      <button class="quick-btn" onclick="appendText('sqrt(')">√</button>
+      <button class="quick-btn" onclick="appendText('^')">xⁿ</button>
+    </div>
+
+    <div class="buttons">
+      <button class="btn clr" onclick="clearAll()">AC</button>
+      <button class="btn op" onclick="appendText('(')">(</button>
+      <button class="btn op" onclick="appendText(')')">)</button>
+      <button class="btn op" onclick="appendText('/')">÷</button>
+
+      <button class="btn" onclick="appendText('7')">7</button>
+      <button class="btn" onclick="appendText('8')">8</button>
+      <button class="btn" onclick="appendText('9')">9</button>
+      <button class="btn op" onclick="appendText('*')">×</button>
+
+      <button class="btn" onclick="appendText('4')">4</button>
+      <button class="btn" onclick="appendText('5')">5</button>
+      <button class="btn" onclick="appendText('6')">6</button>
+      <button class="btn op" onclick="appendText('-')">−</button>
+
+      <button class="btn" onclick="appendText('1')">1</button>
+      <button class="btn" onclick="appendText('2')">2</button>
+      <button class="btn" onclick="appendText('3')">3</button>
+      <button class="btn op" onclick="appendText('+')">+</button>
+
+      <button class="btn zero" onclick="appendText('0')">0</button>
+      <button class="btn" onclick="appendText('.')">.</button>
+      <button class="btn eq" onclick="evaluate()">=</button>
+    </div>
+
+    <div class="input-row">
+      <input type="text" id="textInput" placeholder="Type expression e.g. sin(pi/2) + sqrt(16)" 
+             onkeydown="handleKey(event)" />
+      <button onclick="evaluateText()">Go</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // ---- State ----
+  let current = '';
+  let justEvaled = false;
+
+  const exprEl = document.getElementById('expr');
+  const historyEl = document.getElementById('history');
+  const textInput = document.getElementById('textInput');
+
+  // ---- Display helpers ----
+  function setDisplay(val, cls = '') {
+    exprEl.textContent = val || '0';
+    exprEl.className = 'expression ' + cls;
+  }
+
+  function appendText(ch) {
+    if (justEvaled && /\d/.test(ch)) {
+      current = '';
+    }
+    justEvaled = false;
+    current += ch;
+    setDisplay(current);
+    textInput.value = current;
+  }
+
+  function clearAll() {
+    current = '';
+    justEvaled = false;
+    setDisplay('0');
+    historyEl.textContent = '';
+    textInput.value = '';
+  }
+
+  // ---- Safe evaluator ----
+  // Handles: + - * / ^ () sin cos tan log sqrt pi e
+  // Returns {value, error}
+  function safeEval(raw) {
+    if (!raw || !raw.trim()) return { error: 'Empty expression' };
+
+    // Sanitise: only allow safe chars
+    const allowed = /^[0-9+\-*/^().e\s,a-z]+$/i;
+    if (!allowed.test(raw)) return { error: 'Invalid characters' };
+
+    // Replace ^ with ** for exponentiation
+    let expr = raw.replace(/\^/g, '**');
+
+    // Replace constants
+    expr = expr.replace(/\bpi\b/gi, Math.PI.toString());
+    // 'e' used standalone as Euler's number (not inside words like 'exp')
+    expr = expr.replace(/(?<![a-z])e(?![a-z])/gi, Math.E.toString());
+
+    // Replace functions
+    const funcs = {
+      sin: v => Math.sin(v),
+      cos: v => Math.cos(v),
+      tan: v => Math.tan(v),
+      log: v => Math.log10(v),  // log = log base 10
+      sqrt: v => Math.sqrt(v),
+    };
+
+    // Build a function body using the safe subset
+    // We inject the math functions into scope
+    const scope = {
+      Math,
+      sin: funcs.sin,
+      cos: funcs.cos,
+      tan: funcs.tan,
+      log: funcs.log,
+      sqrt: funcs.sqrt,
+    };
+
+    try {
+      // Use Function constructor for controlled eval
+      // Only the scope vars + operators survive
+      const keys = Object.keys(scope);
+      const vals = Object.values(scope);
+      const fn = new Function(...keys, `"use strict"; return (${expr});`);
+      const result = fn(...vals);
+
+      if (typeof result !== 'number') return { error: 'Non-numeric result' };
+      if (!isFinite(result)) return { error: result === Infinity ? '∞ (division by zero?)' : 'Not a number' };
+
+      // Round to avoid floating point noise (up to 10 decimal places)
+      const rounded = parseFloat(result.toPrecision(10));
+      return { value: rounded };
+    } catch (e) {
+      return { error: 'Syntax error' };
+    }
+  }
+
+  function evaluate() {
+    if (!current) return;
+    const { value, error } = safeEval(current);
+    if (error) {
+      historyEl.textContent = current;
+      setDisplay('Error: ' + error, 'error');
+      justEvaled = false;
+    } else {
+      historyEl.textContent = current + ' =';
+      current = String(value);
+      setDisplay(current, 'result');
+      textInput.value = current;
+      justEvaled = true;
+    }
+  }
+
+  function evaluateText() {
+    const raw = textInput.value.trim();
+    if (!raw) return;
+    current = raw;
+    setDisplay(current);
+    evaluate();
+  }
+
+  function handleKey(e) {
+    if (e.key === 'Enter') {
+      evaluateText();
+    } else {
+      // Keep current in sync with typed text
+      setTimeout(() => { current = textInput.value; }, 0);
+    }
+  }
+</script>
+
+</body>
+</html>
